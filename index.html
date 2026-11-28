@@ -93,22 +93,24 @@
     </div>
   </section>
 
-  <!-- QL1 -> ETH : receiveToken on QL1, then claim OSAK on ETH -->
+  <!-- QL1 -> ETH : disabled. Payouts from the QL1 bridge wallet are operator-only,
+       so users have no way to complete this direction themselves. -->
   <section id="panelB" class="hidden">
+    <div class="warnbox" id="uiNoteBDisabled"></div>
     <div class="card">
       <h2 id="uiStep1"></h2>
       <div class="row"><span id="uiYourQosak"></span><b id="balQosak">—</b></div>
       <div class="row"><span id="uiVaultQosak"></span><b id="resVaultQosak">—</b></div>
       <label id="uiAmtB"></label>
-      <input class="amt" id="amtB" type="text" inputmode="decimal" placeholder="0.0">
-      <button class="cta" id="btnB" onclick="doReceiveB()"></button>
+      <input class="amt" id="amtB" type="text" inputmode="decimal" placeholder="0.0" disabled>
+      <button class="cta" id="btnB" onclick="doReceiveB()" disabled></button>
       <div class="status" id="statusB"></div>
       <p class="muted" id="uiNoteB"></p>
     </div>
     <div class="card">
       <h2 id="uiStep2"></h2>
       <div class="row"><span id="uiClaimable"></span><b id="claimableB">—</b></div>
-      <button class="cta secondary" id="btnClaim" onclick="doClaimB()"></button>
+      <button class="cta secondary" id="btnClaim" onclick="doClaimB()" disabled></button>
       <div class="status" id="statusClaim"></div>
       <p class="muted" id="uiNoteClaim"></p>
     </div>
@@ -145,6 +147,7 @@ const I18N = {
     tabF: "To QL1", tabB: "To ETH",
     reservesF: "Bridge status (Ethereum side)", vaultOsak: "OSAK held by the vault", minF: "Minimum deposit", yourOsak: "Your OSAK", deposited: "Your total deposited",
     sendF: "Send OSAK to QL1", amt: "Amount", btnDeposit: "Deposit OSAK", noteF: "After the deposit, the operator sends qOSAK to this same address on QL1. There is nothing to claim on the QL1 side — it arrives as a normal transfer when the operator processes it.",
+    noteBDisabled: "This direction is not available. Tokens paid out from the QL1 bridge wallet move only by the operator's manual action — there is no way for users to receive OSAK on Ethereum by themselves, so qOSAK cannot be brought back to ETH through this bridge. The send and claim actions below are disabled. Do not send qOSAK expecting OSAK in return.",
     step1: "Step 1 — Send qOSAK to the bridge (on QL1)", yourQosak: "Your qOSAK", vaultQosak: "qOSAK held by the bridge wallet",
     btnReceive: "Send qOSAK to bridge", noteB: "This hands your qOSAK to the bridge wallet on QL1. The operator then marks the same amount as claimable on Ethereum.",
     step2: "Step 2 — Claim OSAK (on Ethereum)", claimable: "Claimable OSAK", btnClaim: "Claim OSAK",
@@ -162,6 +165,7 @@ const I18N = {
     tabF: "QL1 へ送る", tabB: "ETH へ戻す",
     reservesF: "ブリッジの状態（Ethereum 側）", vaultOsak: "金庫が保有する OSAK", minF: "最小入金額", yourOsak: "あなたの OSAK", deposited: "あなたの入金合計",
     sendF: "OSAK を QL1 へ送る", amt: "金額", btnDeposit: "OSAK を入金する", noteF: "入金後、運営者が QL1 側で同じアドレスへ qOSAK を送ります。QL1 側で請求する操作はありません。運営者が処理した時点で、通常の送金として届きます。",
+    noteBDisabled: "この方向は利用できません。QL1 側のブリッジ財布からの払い出しは運営者の手処理でしか行われず、利用者が自分で Ethereum 側の OSAK を受け取る手段はありません。つまり、このブリッジで qOSAK を ETH 側へ戻すことはできません。下の送信・受け取りの操作は無効化しています。OSAK が戻る前提で qOSAK を送らないでください。",
     step1: "ステップ1 — qOSAK をブリッジへ送る（QL1 側）", yourQosak: "あなたの qOSAK", vaultQosak: "ブリッジ財布が保有する qOSAK",
     btnReceive: "qOSAK をブリッジへ送る", noteB: "qOSAK が QL1 側のブリッジ財布へ渡ります。その後、運営者が Ethereum 側で同額を請求可能に設定します。",
     step2: "ステップ2 — OSAK を受け取る（Ethereum 側）", claimable: "受け取り可能な OSAK", btnClaim: "OSAK を受け取る",
@@ -294,7 +298,9 @@ async function doDepositF(){
     refresh();
   } catch(e){ setStatus(el, t("failed") + (e.message || e)); }
 }
+const RETURN_DISABLED = true; // QL1 -> ETH cannot be completed by users (operator-only payouts)
 async function doReceiveB(){
+  if (RETURN_DISABLED) return;
   const el = "statusB";
   if (!account){ setStatus(el, t("needConnect")); return; }
   const amt = toWei(document.getElementById("amtB").value);
@@ -311,6 +317,7 @@ async function doReceiveB(){
   } catch(e){ setStatus(el, t("failed") + (e.message || e)); }
 }
 async function doClaimB(){
+  if (RETURN_DISABLED) return;
   const el = "statusClaim";
   if (!account){ setStatus(el, t("needConnect")); return; }
   try {
@@ -340,6 +347,7 @@ function applyLang(){
   set("uiTitle", "title"); set("uiWarn", "warn"); set("uiTabF", "tabF"); set("uiTabB", "tabB");
   set("uiReservesF", "reservesF"); set("uiVaultOsak", "vaultOsak"); set("uiMinF", "minF"); set("uiYourOsak", "yourOsak"); set("uiDeposited", "deposited");
   set("uiSendF", "sendF"); set("uiAmtF", "amt"); set("btnF", "btnDeposit"); set("uiNoteF", "noteF");
+  set("uiNoteBDisabled", "noteBDisabled");
   set("uiStep1", "step1"); set("uiYourQosak", "yourQosak"); set("uiVaultQosak", "vaultQosak"); set("uiAmtB", "amt"); set("btnB", "btnReceive"); set("uiNoteB", "noteB");
   set("uiStep2", "step2"); set("uiClaimable", "claimable"); set("btnClaim", "btnClaim"); set("uiNoteClaim", "noteClaim");
   document.getElementById("langBtn").textContent = lang === "en" ? "日本語" : "English";
